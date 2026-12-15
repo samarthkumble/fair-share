@@ -1,0 +1,124 @@
+# Fair Share: evidence-backed sprint contributions for student teams.
+# Run `forge lint` after `forge register`; it checks every key below.
+modules:
+  jira:projectPage:
+    - key: fair-share-page
+      title: Fair Share
+      resource: main
+      render: native
+      resolver:
+        function: resolver
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: get-my-check-fn
+      handler: index.getMyCheck
+    - key: get-team-summary-fn
+      handler: index.getTeamSummary
+    - key: get-member-evidence-fn
+      handler: index.getMemberEvidence
+
+  action:
+    - key: get-my-check
+      name: Check my sprint claims
+      function: get-my-check-fn
+      actionVerb: GET
+      description: >
+        Returns the signed-in student's sprint update, split into claims, each
+        labelled supported, partly, no evidence found or not trackable, with links
+        to the Jira, Confluence or pull request evidence.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: The key of the student team's Jira project, such as CAMPUS.
+    - key: get-team-summary
+      name: Get team evidence summary
+      function: get-team-summary-fn
+      actionVerb: GET
+      description: >
+        For a project admin (TA or mentor): one line per team member with how many
+        of their claims are supported by evidence, work they did but didn't claim,
+        and members who may need a check-in. Never ranks members.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: The key of the student team's Jira project.
+    - key: get-member-evidence
+      name: Get one member's evidence
+      function: get-member-evidence-fn
+      actionVerb: GET
+      description: >
+        For a project admin: one team member's claims with labels and reasons,
+        plus reviews, docs and comments they did but didn't mention.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: The key of the student team's Jira project.
+        memberName:
+          title: Member name
+          type: string
+          required: true
+          description: Full or partial name of the team member.
+
+  rovo:agent:
+    - key: fair-share-agent
+      name: Fair Share
+      description: Helps student teams and their TAs see who did what this sprint, with evidence, without ranking anyone.
+      prompt: resource:agent-prompt;prompt.md
+      conversationStarters:
+        - Which of my sprint claims have evidence?
+        - Summarise my team's sprint for grading
+        - What did Priya do that she didn't mention?
+      actions:
+        - get-my-check
+        - get-team-summary
+        - get-member-evidence
+
+  rovo:mcp:
+    - key: fair-share-mcp
+      name: Fair Share
+      tools:
+        - get-my-check
+        - get-team-summary
+        - get-member-evidence
+
+  llm:
+    - key: main-llm
+      model:
+        - claude
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+  - key: agent-prompt
+    path: prompts
+
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - read:jira-user
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:issue:jira
+    - read:graph:issue-comment:jira
+    - read:graph:issue-status:jira
+    - read:graph:project:jira
+    - read:graph:page:confluence
+    - read:graph:space:confluence
+    - read:graph:pull-request:external
+    - read:graph:commit:external
+    - read:graph:repository:external
+
+app:
+  runtime:
+    name: nodejs22.x
+  # Filled in by `forge register`.
+  id: ari:cloud:ecosystem::app/REPLACE_AFTER_FORGE_REGISTER
